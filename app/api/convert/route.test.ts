@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ConvertError } from "@/lib/errors";
 
-const convertUrl = vi.fn();
+const { convertUrl } = vi.hoisted(() => ({ convertUrl: vi.fn() }));
 vi.mock("@/lib/convert-url", () => ({ convertUrl }));
 
 import { POST } from "@/app/api/convert/route";
@@ -17,7 +17,9 @@ const post = (body: unknown, raw = false) =>
     }),
   );
 
-beforeEach(() => convertUrl.mockReset());
+beforeEach(() => {
+  convertUrl.mockReset();
+});
 
 describe("POST /api/convert", () => {
   test("변환 결과를 200으로 돌려준다", async () => {

@@ -160,7 +160,7 @@ describe("fetchPage", () => {
   });
 
   test("DNS가 사설 주소로 해석되는 호스트는 연결하지 않는다 (DNS 재바인딩)", async () => {
-    const lookup = ((_host: string, _o: unknown, cb: Function) =>
+    const lookup = ((_host: string, _o: unknown, cb: (e: null, r: { address: string; family: number }[]) => void) =>
       cb(null, [{ address: "127.0.0.1", family: 4 }])) as never;
     await expect(
       fetchPage("http://rebind.example/", { lookup, timeoutMs: 1000 }),
@@ -168,7 +168,7 @@ describe("fetchPage", () => {
   });
 
   test("해석 결과 중 하나라도 사설 주소면 연결하지 않는다", async () => {
-    const lookup = ((_host: string, _o: unknown, cb: Function) =>
+    const lookup = ((_host: string, _o: unknown, cb: (e: null, r: { address: string; family: number }[]) => void) =>
       cb(null, [
         { address: "93.184.216.34", family: 4 },
         { address: "10.0.0.1", family: 4 },

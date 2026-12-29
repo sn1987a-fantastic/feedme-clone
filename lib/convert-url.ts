@@ -1,6 +1,7 @@
 import { Defuddle } from "defuddle/node";
 
 import { ConvertError } from "@/lib/errors";
+import { isHttpUrl } from "@/lib/http-url";
 import { fetchPage as defaultFetchPage } from "@/lib/fetch-page";
 
 export interface ConvertedPage {
@@ -21,7 +22,7 @@ export async function convertUrl(
 ): Promise<ConvertedPage> {
   const fetchPage = deps.fetchPage ?? defaultFetchPage;
   const source = url.trim();
-  if (!/^https?:\/\/\S+$/i.test(source)) throw new ConvertError("invalid_url");
+  if (!isHttpUrl(source)) throw new ConvertError("invalid_url");
 
   const { html, finalUrl } = await fetchPage(source);
 
