@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { isIP, type LookupFunction } from "node:net";
-import type { Readable } from "node:stream";
+import { pipeline, type Readable } from "node:stream";
 import zlib from "node:zlib";
 
 import { ConvertError } from "@/lib/errors";
@@ -167,14 +167,18 @@ async function readBody(
   maxBytes: number,
 ): Promise<Buffer> {
   const encoding = String(response.headers["content-encoding"] ?? "").toLowerCase();
-  let stream: Readable = response;
-  if (encoding === "gzip" || encoding === "x-gzip") {
-    stream = response.pipe(zlib.createGunzip());
-  } else if (encoding === "deflate") {
-    stream = response.pipe(zlib.createInflate());
-  } else if (encoding === "br") {
-    stream = response.pipe(zlib.createBrotliDecompress());
-  }
+  const decompressor =
+    encoding === "gzip" || encoding === "x-gzip"
+      ? zlib.createGunzip()
+      : encoding === "deflate"
+        ? zlib.createInflate()
+        : encoding === "br"
+          ? zlib.createBrotliDecompress()
+          : null;
+  // pipeline은 중간에 요청이 끊기면 압축 해제 스트림도 함께 오류로 끝낸다.
+  const stream: Readable = decompressor
+    ? pipeline(response, decompressor, () => {})
+    : response;
 
   const chunks: Buffer[] = [];
   let size = 0;

@@ -72,6 +72,10 @@ describe("buildFileName", () => {
     expect(name.endsWith(".md")).toBe(true);
   });
 
+  test("Windows 예약 장치 이름은 밑줄을 붙여 피한다", () => {
+    expect(buildFileName("CON", "https://example.com/a")).toBe("CON_.md");
+  });
+
   test("끝의 점과 공백은 제거한다 (Windows 파일명 규칙)", () => {
     expect(buildFileName("제목. ", "https://example.com/a")).toBe("제목.md");
   });

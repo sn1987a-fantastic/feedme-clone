@@ -44,7 +44,10 @@ export function buildFileName(title: string, source: string): string {
     .slice(0, FILE_NAME_MAX_CHARS)
     .join("")
     .replace(/[. ]+$/, "");
-  return `${base || domainOf(source)}.md`;
+  const name = base || domainOf(source);
+  // Windows 예약 장치 이름은 파일명으로 쓸 수 없다.
+  const safe = /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name) ? `${name}_` : name;
+  return `${safe}.md`;
 }
 
 export function composeLlmText(markdown: string, prompt: string | null): string {

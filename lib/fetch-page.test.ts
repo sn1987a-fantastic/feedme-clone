@@ -48,6 +48,11 @@ beforeAll(async () => {
     } else if (path === "/big") {
       res.setHeader("content-type", "text/html");
       res.end("x".repeat(5000));
+    } else if (path === "/gzip-stall") {
+      res.setHeader("content-type", "text/html");
+      res.setHeader("content-encoding", "gzip");
+      res.write(gzipSync("<p>" + "a".repeat(100) + "</p>").subarray(0, 10));
+      // 나머지를 보내지 않고 멈춘다.
     } else if (path === "/hang") {
       // 응답하지 않는다.
     } else {
@@ -132,6 +137,14 @@ describe("fetchPage", () => {
     ).rejects.toMatchObject({ kind: "unreachable" });
     expect(Date.now() - started).toBeLessThan(2000);
   });
+
+  test("압축된 본문이 중간에 멈춰도 시간 제한 뒤 접근 불가다", async () => {
+    const started = Date.now();
+    await expect(
+      fetchPage(`${base}/gzip-stall`, { ...opts, timeoutMs: 300 }),
+    ).rejects.toMatchObject({ kind: "unreachable" });
+    expect(Date.now() - started).toBeLessThan(2000);
+  }, 5000);
 
   test.each([
     ["file 스킴", "file:///etc/passwd"],
