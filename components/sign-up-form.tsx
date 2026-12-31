@@ -46,7 +46,7 @@ export function SignUpForm({ className, ...props }: React.ComponentPropsWithoutR
         throw new Error('가입은 되었지만 로그인되지 않았습니다. 이메일 확인 설정을 확인해 주세요.')
       }
       const next = new URLSearchParams(window.location.search).get('next')
-      router.push(safeNextPath(next, '/settings'))
+      router.push(safeNextPath(next, '/'))
       router.refresh()
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : 'An error occurred')
