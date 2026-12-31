@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -54,13 +55,17 @@ export function ExportBar({
   page,
   selection,
   onSelectionChange,
+  save,
 }: {
   page: ExportPage | null;
   selection: PromptSelection;
   onSelectionChange: (next: PromptSelection) => void;
+  /** 주면 `저장` 버튼을 보인다. 이미 저장한 글을 다시 연 화면에는 주지 않는다. */
+  save?: { signedIn: boolean };
 }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
@@ -124,6 +129,68 @@ export function ExportBar({
         </p>
       ),
     });
+  }
+
+  async function savePage() {
+    if (!page || !save || saving) return;
+    const loginNotice: Notice = {
+      page,
+      tone: "warn",
+      emphasis: true,
+      body: (
+        <p>
+          저장하려면 로그인이 필요합니다.{" "}
+          <Link href="/auth/login" className="underline underline-offset-4">
+            로그인
+          </Link>
+          하면 지금 보던 결과는 사라지니 다시 변환해 주세요.
+        </p>
+      ),
+    };
+    if (!save.signedIn) {
+      setNotice(loginNotice);
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await fetch("/api/saved", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(page),
+      });
+      if (response.status === 401) {
+        setNotice(loginNotice);
+        return;
+      }
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error("save failed");
+      setNotice({
+        page,
+        body: (
+          <p>
+            {body?.updated
+              ? "이미 저장한 글이라 최신 본문으로 갱신했습니다."
+              : "저장했습니다."}{" "}
+            <Link href="/saved" className="underline underline-offset-4">
+              저장한 글 보기
+            </Link>
+          </p>
+        ),
+      });
+    } catch {
+      setNotice({
+        page,
+        tone: "warn",
+        body: (
+          <p>
+            저장하지 못했습니다. 잠시 후 다시 시도해 주세요. 변환 결과는 그대로
+            남아 있습니다.
+          </p>
+        ),
+      });
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function openLlm(service: LlmService) {
@@ -237,13 +304,28 @@ export function ExportBar({
           />
         ) : null}
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-2",
+            save ? "sm:grid-cols-5" : "sm:grid-cols-4",
+          )}
+        >
           <Button variant="outline" disabled={!page} onClick={copyMarkdown}>
             {copied ? "복사됨" : "복사하기"}
           </Button>
           <Button variant="outline" disabled={!page} onClick={download}>
             .md 다운로드
           </Button>
+          {save ? (
+            <Button
+              variant="outline"
+              className="col-span-2 sm:col-span-1"
+              disabled={!page || saving}
+              onClick={savePage}
+            >
+              {saving ? "저장 중…" : "저장"}
+            </Button>
+          ) : null}
           <Button disabled={!page} onClick={() => openLlm("chatgpt")}>
             ChatGPT로 열기
           </Button>

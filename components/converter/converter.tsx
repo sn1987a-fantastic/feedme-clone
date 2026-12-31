@@ -42,7 +42,7 @@ const ERROR_COPY: Record<ConvertErrorKind, { title: string; body: string }> = {
 const isErrorKind = (value: unknown): value is ConvertErrorKind =>
   typeof value === "string" && value in ERROR_COPY;
 
-export function Converter() {
+export function Converter({ signedIn = false }: { signedIn?: boolean }) {
   const [url, setUrl] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const [selection, setSelection] = useState<PromptSelection>({
@@ -189,7 +189,7 @@ export function Converter() {
         {state.kind === "done" ? <ResultView page={state.page} /> : null}
 
         <p className={cn("mt-auto pt-2 text-[13px] text-muted-foreground")}>
-          변환한 내용은 서버에 저장하지 않습니다.
+          로그인해서 저장을 누른 글만 서버에 남습니다. 변환만 한 내용은 저장하지 않습니다.
         </p>
       </main>
 
@@ -197,6 +197,7 @@ export function Converter() {
         page={state.kind === "done" ? state.page : null}
         selection={selection}
         onSelectionChange={setSelection}
+        save={{ signedIn }}
       />
     </div>
   );
