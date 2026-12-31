@@ -38,6 +38,27 @@ describe("parseSaveInput", () => {
   });
 });
 
+describe("parseSaveInput: 출처 길이", () => {
+  // 출처는 (user_id, source) 고유 색인의 키라서, 압축되지 않는 약 2.7KB를 넘으면
+  // 데이터베이스가 저장을 거부한다(운영에서 무작위 3,000자 URL이 500으로 실패했다).
+  const withSource = (source: string) => ({ ...VALID, source });
+
+  test("2,000바이트까지의 출처는 저장할 수 있다", () => {
+    const source = "https://long.example/?q=" + "a".repeat(2000 - 24);
+    expect(parseSaveInput(withSource(source))).not.toBeNull();
+  });
+
+  test("2,000바이트를 넘는 출처는 거부한다", () => {
+    const source = "https://long.example/?q=" + "a".repeat(2000 - 24 + 1);
+    expect(parseSaveInput(withSource(source))).toBeNull();
+  });
+
+  test("글자 수가 아니라 바이트로 센다: 한글 경로 700자(2,100바이트)는 거부한다", () => {
+    const source = "https://long.example/" + "가".repeat(700);
+    expect(parseSaveInput(withSource(source))).toBeNull();
+  });
+});
+
 describe("displayTitle", () => {
   test("제목이 있으면 제목을 쓴다", () => {
     expect(displayTitle({ title: " 글 ", site: "s", source: "https://a.b/c" })).toBe("글");

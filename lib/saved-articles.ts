@@ -13,6 +13,12 @@ export type SavedListItem = Omit<SavedArticle, "markdown">;
 export const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * 출처는 (user_id, source) 고유 색인의 키다. 압축되지 않는 약 2.7KB를 넘으면
+ * 데이터베이스가 저장을 거부하므로, 여유를 두고 바이트 기준으로 제한한다.
+ */
+const MAX_SOURCE_BYTES = 2000;
+
 /** 저장 요청 본문에서 저장할 필드만 골라 낸다. 형식이 맞지 않으면 null이다. */
 export function parseSaveInput(body: unknown): ExportPage | null {
   if (typeof body !== "object" || body === null) return null;
@@ -30,6 +36,7 @@ export function parseSaveInput(body: unknown): ExportPage | null {
     return null;
   }
   if (!isHttpUrl(source) || !markdown.trim()) return null;
+  if (new TextEncoder().encode(source).length > MAX_SOURCE_BYTES) return null;
   return { title, author, site, source, markdown };
 }
 
